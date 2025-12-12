@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budgets - Finance Tracker Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            width: 90%;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2 {
+            color: #0056b3;
+        }
+        .navbar {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin-right: 15px;
+        }
+        .navbar a:hover {
+            text-decoration: underline;
+        }
+        .summary-box {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+        .summary-item {
+            flex: 1;
+            padding: 0 10px;
+        }
+        .summary-item span {
+            display: block;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        .total-budget { color: #6f42c1; }
+        .total-spent { color: #dc3545; }
+        .total-remaining { color: #28a745; }
+        .overall-utilization { color: #ffc107; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .status-ok { color: #28a745; font-weight: bold; }
+        .status-warning { color: #ffc107; font-weight: bold; }
+        .status-over { color: #dc3545; font-weight: bold; }
+
+        .progress-bar-container {
+            width: 100%;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+            height: 20px;
+            margin-top: 5px;
+        }
+        .progress-bar {
+            height: 100%;
+            text-align: center;
+            color: white;
+            line-height: 20px;
+            border-radius: 5px;
+        }
+        .progress-bar.ok { background-color: #28a745; } /* Green */
+        .progress-bar.warning { background-color: #ffc107; } /* Yellow */
+        .progress-bar.over { background-color: #dc3545; } /* Red */
+
+        form {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border: 1px solid #e0e0e0;
+        }
+        form label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        form input[type="number"],
+        form select {
+            width: calc(100% - 22px);
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        form button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        form button:hover {
+            background-color: #0056b3;
+        }
+        .flash-message {
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .flash-message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .flash-message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h2>Finance Tracker</h2>
+        <div>
+            <a href="{{ url_for('list_transactions') }}">Transactions</a>
+            <a href="{{ url_for('list_budgets') }}">Budgets</a>
+            <a href="{{ url_for('view_analytics') }}">Analytics</a>
+            <a href="{{ url_for('data_management_dashboard') }}">Data Management</a> {# Added link to data management page #}
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Budget Dashboard</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <h2>Monthly Budget Summary ({{ budget_summary.month }})</h2>
+        <div class="summary-box">
+            <div class="summary-item">
+                Total Budget: <span class="total-budget">Rs {{ "%.2f"|format(budget_summary.total_monthly_budget) }}</span>
+            </div>
+            <div class="summary-item">
+                Total Spent: <span class="total-spent">Rs {{ "%.2f"|format(budget_summary.total_spent) }}</span>
+            </div>
+            <div class="summary-item">
+                Total Remaining: <span class="total-remaining">Rs {{ "%.2f"|format(budget_summary.total_remaining) }}</span>
+            </div>
+            <div class="summary-item">
+                Overall Utilization: <span class="overall-utilization">{{ "%.2f"|format(budget_summary.overall_utilization) }}%</span>
+            </div>
+        </div>
+        {% if budget_summary.categories_over_budget %}
+            <p style="color: red; font-weight: bold;">Categories Over Budget:</p>
+            <ul>
+                {% for item in budget_summary.categories_over_budget %}
+                    <li style="color: red;">{{ item.category }} (Over by Rs {{ "%.2f"|format(item.over_by) }})</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p style="color: green; font-weight: bold;">No categories are over budget. Good job!</p>
+        {% endif %}
+
+        <h2>Set/Update Budget</h2>
+        <form action="{{ url_for('set_budget') }}" method="POST">
+            <label for="category">Category:</label>
+            <select id="category" name="category" required>
+                {% for category in expense_categories %}
+                    <option value="{{ category }}">{{ category }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="amount">Monthly Budget Amount (Rs):</label>
+            <input type="number" id="amount" name="amount" step="0.01" required>
+
+            <button type="submit">Set Budget</button>
+        </form>
+
+        <h2>Detailed Budgets</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Budget Amount</th>
+                    <th>Spent</th>
+                    <th>Remaining</th>
+                    <th>Utilization</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for budget in budgets %}
+                <tr>
+                    <td>{{ budget.category }}</td>
+                    <td>Rs {{ "%.2f"|format(budget.budget_amount) }}</td>
+                    <td>Rs {{ "%.2f"|format(budget.spent) }}</td>
+                    <td>Rs {{ "%.2f"|format(budget.remaining) }}</td>
+                    <td>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar {% if budget.status == 'Over' %}over{% elif budget.status == 'Warning' %}warning{% else %}ok{% endif %}" 
+                                 style="width: {{ budget.utilization }}%;">
+                                {{ "%.2f"|format(budget.utilization) }}%
+                            </div>
+                        </div>
+                    </td>
+                    <td class="status-{{ budget.status | lower }}">{{ budget.status }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6">No budgets set yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

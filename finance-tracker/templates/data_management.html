@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Management - Finance Tracker Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            width: 90%;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2 {
+            color: #0056b3;
+        }
+        .navbar {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin-right: 15px;
+        }
+        .navbar a:hover {
+            text-decoration: underline;
+        }
+        .data-section {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #e0e0e0;
+        }
+        .data-section h3 {
+            margin-top: 0;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 10px;
+        }
+        .data-section button, .data-section .btn {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            text-decoration: none;
+            display: inline-block;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        .data-section button:hover, .data-section .btn:hover {
+            background-color: #0056b3;
+        }
+        .data-section input[type="file"] {
+            margin-bottom: 10px;
+        }
+        .flash-message {
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .flash-message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .flash-message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .flash-message.warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h2>Finance Tracker</h2>
+        <div>
+            <a href="{{ url_for('list_transactions') }}">Transactions</a>
+            <a href="{{ url_for('list_budgets') }}">Budgets</a>
+            <a href="{{ url_for('view_analytics') }}">Analytics</a>
+            <a href="{{ url_for('data_management_dashboard') }}">Data Management</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Data Management</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="data-section">
+            <h3>Export Data</h3>
+            <p>Export your financial data in various formats.</p>
+            <a href="{{ url_for('export_transactions', file_format='csv') }}" class="btn">Export Transactions (CSV)</a>
+            <a href="{{ url_for('export_transactions', file_format='json') }}" class="btn">Export Transactions (JSON)</a>
+            <a href="{{ url_for('export_monthly_report') }}" class="btn">Export Monthly Report (JSON)</a>
+        </div>
+
+        <div class="data-section">
+            <h3>Import Transactions</h3>
+            <p>Import transactions from a CSV file. (Note: Only CSV import is supported)</p>
+            <form action="{{ url_for('import_transactions') }}" method="POST" enctype="multipart/form-data">
+                <input type="file" name="file" accept=".csv" required>
+                <button type="submit">Import CSV</button>
+            </form>
+        </div>
+
+        <div class="data-section">
+            <h3>Backup System</h3>
+            <p>Create and manage backups of your financial data.</p>
+            <a href="{{ url_for('create_backup') }}" class="btn">Create Backup</a>
+            
+            <h4>Recent Backups:</h4>
+            {% if backups %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Size</th>
+                            <th>Created At</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for backup in backups %}
+                        <tr>
+                            <td>{{ backup.filename }}</td>
+                            <td>{{ (backup.size / 1024 / 1024)|round(2) }} MB</td>
+                            <td>{{ backup.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No backups found.</p>
+            {% endif %}
+        </div>
+
+        <div class="data-section">
+            <h3>Data Validation</h3>
+            <p>Check your data for integrity issues.</p>
+            <a href="{{ url_for('validate_data') }}" class="btn">Run Data Validation</a>
+        </div>
+
+    </div>
+</body>
+</html>

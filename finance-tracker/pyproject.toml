@@ -1,0 +1,12 @@
+[project]
+name = "finance-tracker"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "questionary>=2.1.1",
+    "rich>=14.2.0",
+    "Flask>=2.0.0",
+    "streamlit>=1.0.0",
+]

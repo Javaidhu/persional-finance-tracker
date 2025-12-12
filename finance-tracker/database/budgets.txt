@@ -1,0 +1,7 @@
+Food,2000000
+Transport,500000
+Shopping,1000000
+Bills,1500000
+Entertainment,500000
+Health,1000000
+Other,500000

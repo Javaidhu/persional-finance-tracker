@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Tracker Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            width: 90%;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        h1, h2 {
+            color: #0056b3;
+        }
+        .navbar {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin-right: 15px;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+        .navbar a:hover {
+            background-color: #0056b3;
+        }
+        .hero {
+            margin-top: 50px;
+        }
+        .hero p {
+            font-size: 1.2em;
+            color: #555;
+        }
+        .hero .btn {
+            display: inline-block;
+            background-color: #28a745;
+            color: white;
+            padding: 12px 25px;
+            margin-top: 30px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 1.1em;
+        }
+        .hero .btn:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h2>Finance Tracker</h2>
+        <div>
+            <a href="{{ url_for('list_transactions') }}">Transactions</a>
+            <a href="{{ url_for('list_budgets') }}">Budgets</a>
+            <a href="{{ url_for('view_analytics') }}">Analytics</a>
+            <a href="{{ url_for('data_management_dashboard') }}">Data Management</a> {# Added link to data management page #}
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="hero">
+            <h1>Welcome to your Personal Finance Tracker Dashboard!</h1>
+            <p>Your financial journey starts here. Manage your transactions, track your budgets, and gain insights into your spending habits.</p>
+            <a href="{{ url_for('list_transactions') }}" class="btn">Get Started - View Transactions</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transactions - Finance Tracker Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            width: 90%;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2 {
+            color: #0056b3;
+        }
+        .navbar {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin-right: 15px;
+        }
+        .navbar a:hover {
+            text-decoration: underline;
+        }
+        .balance-summary {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+        .balance-item {
+            flex: 1;
+        }
+        .balance-item span {
+            display: block;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        .income { color: #28a745; }
+        .expenses { color: #dc3545; }
+        .balance { color: #007bff; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .expense { color: #dc3545; }
+        .income-type { color: #28a745; }
+        form {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border: 1px solid #e0e0e0;
+        }
+        form label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        form input[type="text"],
+        form input[type="number"],
+        form input[type="datetime-local"],
+        form select {
+            width: calc(100% - 22px);
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        form button {
+            background-color: #28a745;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        form button:hover {
+            background-color: #218838;
+        }
+        .filter-buttons {
+            margin-bottom: 20px;
+        }
+        .filter-buttons a {
+            background-color: #007bff;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            text-decoration: none;
+            margin-right: 10px;
+        }
+        .filter-buttons a:hover {
+            background-color: #0056b3;
+        }
+        .filter-buttons a.active {
+            background-color: #0056b3;
+            font-weight: bold;
+        }
+        .flash-message {
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .flash-message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .flash-message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h2>Finance Tracker</h2>
+        <div>
+            <a href="{{ url_for('list_transactions') }}">Transactions</a>
+            <a href="{{ url_for('list_budgets') }}">Budgets</a>
+            <a href="{{ url_for('view_analytics') }}">Analytics</a>
+            <a href="{{ url_for('data_management_dashboard') }}">Data Management</a> {# Added link to data management page #}
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Transactions Dashboard</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="balance-summary">
+            <div class="balance-item">
+                Monthly Income ({{ balance.month }}): <span class="income">Rs {{ "%.2f"|format(balance.total_income) }}</span>
+            </div>
+            <div class="balance-item">
+                Monthly Expenses ({{ balance.month }}): <span class="expenses">Rs {{ "%.2f"|format(balance.total_expenses) }}</span>
+            </div>
+            <div class="balance-item">
+                Current Balance ({{ balance.month }}): <span class="balance">Rs {{ "%.2f"|format(balance.balance) }}</span>
+            </div>
+        </div>
+
+        <h2>Add New Transaction</h2>
+        <form action="{{ url_for('add_transaction') }}" method="POST">
+            <label for="type">Type:</label>
+            <select id="type" name="type" required onchange="updateCategories(this.value)">
+                <option value="Expense">Expense</option>
+                <option value="Income">Income</option>
+            </select>
+
+            <label for="category">Category:</label>
+            <select id="category" name="category" required>
+                <!-- Options will be populated by JavaScript -->
+            </select>
+
+            <label for="amount">Amount (Rs):</label>
+            <input type="number" id="amount" name="amount" step="0.01" required>
+
+            <label for="description">Description:</label>
+            <input type="text" id="description" name="description" required>
+
+            <label for="date">Date:</label>
+            <input type="datetime-local" id="date" name="date" value="{{ 'now'|datetime_local }}" required>
+
+            <button type="submit">Add Transaction</button>
+        </form>
+
+        <h2>Transaction History</h2>
+        <div class="filter-buttons">
+            <a href="{{ url_for('list_transactions', filter='None') }}" class="{{ 'active' if current_filter == 'None' }}">All</a>
+            <a href="{{ url_for('list_transactions', filter='last_7_days') }}" class="{{ 'active' if current_filter == 'last_7_days' }}">Last 7 Days</a>
+            <a href="{{ url_for('list_transactions', filter='expenses_only') }}" class="{{ 'active' if current_filter == 'expenses_only' }}">Expenses Only</a>
+            <a href="{{ url_for('list_transactions', filter='income_only') }}" class="{{ 'active' if current_filter == 'income_only' }}">Income Only</a>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for transaction in transactions %}
+                <tr>
+                    <td>{{ transaction.date_display }}</td>
+                    <td class="{{ 'expense' if transaction.type == 'Expense' else 'income-type' }}">{{ transaction.type }}</td>
+                    <td>{{ transaction.category }}</td>
+                    <td>{{ transaction.description }}</td>
+                    <td class="{{ 'expense' if transaction.type == 'Expense' else 'income-type' }}">Rs {{ transaction.amount_display }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5">No transactions found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const expenseCategories = {{ expense_categories | tojson }};
+        const incomeCategories = {{ income_categories | tojson }};
+
+        function updateCategories(transactionType) {
+            const categorySelect = document.getElementById('category');
+            categorySelect.innerHTML = ''; // Clear existing options
+
+            let categories = [];
+            if (transactionType === 'Expense') {
+                categories = expenseCategories;
+            } else if (transactionType === 'Income') {
+                categories = incomeCategories;
+            }
+
+            categories.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category;
+                option.textContent = category;
+                categorySelect.appendChild(option);
+            });
+        }
+
+        // Initialize categories on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const transactionTypeSelect = document.getElementById('type');
+            updateCategories(transactionTypeSelect.value);
+
+            // Set current datetime for the date input
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset()); // Adjust for timezone offset
+            document.getElementById('date').value = now.toISOString().slice(0, 16);
+        });
+    </script>
+</body>
+</html>

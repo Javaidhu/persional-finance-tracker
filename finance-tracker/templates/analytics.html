@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - Finance Tracker Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            width: 90%;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2, h3 {
+            color: #0056b3;
+        }
+        .navbar {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin-right: 15px;
+        }
+        .navbar a:hover {
+            text-decoration: underline;
+        }
+        .filter-controls {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .filter-controls label {
+            font-weight: bold;
+        }
+        .filter-controls select {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        .analytics-section {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #e0e0e0;
+        }
+        .analytics-section h3 {
+            margin-top: 0;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 10px;
+        }
+        .category-list, .recommendations-list {
+            list-style-type: disc;
+            margin-left: 20px;
+        }
+        .category-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        .category-bar-container {
+            flex-grow: 1;
+            background-color: #e0e0e0;
+            border-radius: 3px;
+            height: 15px;
+            margin: 0 10px;
+            overflow: hidden;
+        }
+        .category-bar {
+            height: 100%;
+            background-color: #007bff;
+            border-radius: 3px;
+        }
+        .score-display {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #28a745;
+        }
+        .score-breakdown p {
+            margin: 5px 0;
+        }
+        .text-green { color: #28a745; }
+        .text-red { color: #dc3545; }
+        .text-yellow { color: #ffc107; }
+        .text-blue { color: #007bff; }
+        .flash-message {
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .flash-message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .flash-message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h2>Finance Tracker</h2>
+        <div>
+            <a href="{{ url_for('list_transactions') }}">Transactions</a>
+            <a href="{{ url_for('list_budgets') }}">Budgets</a>
+            <a href="{{ url_for('view_analytics') }}">Analytics</a>
+            <a href="{{ url_for('data_management_dashboard') }}">Data Management</a> {# Added link to data management page #}
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Financial Analytics</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="filter-controls">
+            <label for="month-select">Month:</label>
+            <select id="month-select" onchange="applyAnalyticsFilter()">
+                {% for m in months %}
+                    <option value="{{ m.value }}" {% if m.value == selected_month %}selected{% endif %}>{{ m.name }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="year-select">Year:</label>
+            <select id="year-select" onchange="applyAnalyticsFilter()">
+                {% for y in years %}
+                    <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        {# SPENDING ANALYSIS #}
+        <div class="analytics-section">
+            <h3>Spending Analysis ({{ spending.month_year }})</h3>
+            {% if spending.status %}
+                <p class="text-yellow">{{ spending.status }}</p>
+            {% else %}
+                <p>Total Spending: <strong>Rs {{ "%.2f"|format(spending.total_spending) }}</strong></p>
+                <p>Average Daily Expense: <strong>Rs {{ "%.2f"|format(spending.average_daily_expense) }}</strong></p>
+
+                <h4>Spending by Category:</h4>
+                <ul class="category-list">
+                    {% set total_spending = spending.total_spending %}
+                    {% for category, amount in spending.spending_by_category.items() %}
+                        {% set percentage = (amount / total_spending * 100) if total_spending else 0 %}
+                        <li class="category-item">
+                            <span>{{ category }}: Rs {{ "%.2f"|format(amount) }} ({{ "%.1f"|format(percentage) }}%)</span>
+                            <div class="category-bar-container">
+                                <div class="category-bar" style="width: {{ percentage }}%;"></div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                <h4>Top 3 Spending Categories:</h4>
+                <ol>
+                    {% for item in spending.top_categories %}
+                        <li>{{ item.category }}: Rs {{ "%.2f"|format(item.amount) }}</li>
+                    {% endfor %}
+                </ol>
+
+                <h4>Comparison with Last Month ({{ spending.comparison_with_last_month.previous_month_year }}):</h4>
+                <p>Current Month Total Spending: Rs {{ "%.2f"|format(spending.comparison_with_last_month.current_month_total_spending) }}</p>
+                <p>Last Month Total Spending: Rs {{ "%.2f"|format(spending.comparison_with_last_month.last_month_total_spending) }}</p>
+                {% if spending.comparison_with_last_month.trend == 'up' %}
+                    <p class="text-red">Spending is UP by Rs {{ "%.2f"|format(spending.comparison_with_last_month.difference) }} compared to last month.</p>
+                {% elif spending.comparison_with_last_month.trend == 'down' %}
+                    <p class="text-green">Spending is DOWN by Rs {{ "%.2f"|format(spending.comparison_with_last_month.difference) }} compared to last month.</p>
+                {% else %}
+                    <p>Spending is the same as last month.</p>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        {# INCOME ANALYSIS #}
+        <div class="analytics-section">
+            <h3>Income Analysis ({{ income.month_year }})</h3>
+            {% if income.status %}
+                <p class="text-yellow">{{ income.status }}</p>
+            {% else %}
+                <p>Total Income this Month: <strong>Rs {{ "%.2f"|format(income.total_income) }}</strong></p>
+                <h4>Income by Source:</h4>
+                <ul class="category-list">
+                    {% set total_income = income.total_income %}
+                    {% for source, amount in income.income_by_source.items() %}
+                        {% set percentage = (amount / total_income * 100) if total_income else 0 %}
+                        <li class="category-item">
+                            <span>{{ source }}: Rs {{ "%.2f"|format(amount) }} ({{ "%.1f"|format(percentage) }}%)</span>
+                            <div class="category-bar-container">
+                                <div class="category-bar" style="width: {{ percentage }}%; background-color: #28a745;"></div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <h4>Comparison with Last Month ({{ income.comparison_with_last_month.previous_month_year }}):</h4>
+                <p>Current Month Total Income: Rs {{ "%.2f"|format(income.comparison_with_last_month.current_month_total_income) }}</p>
+                <p>Last Month Total Income: Rs {{ "%.2f"|format(income.comparison_with_last_month.last_month_total_income) }}</p>
+                {% if income.comparison_with_last_month.trend == 'up' %}
+                    <p class="text-green">Income is UP by Rs {{ "%.2f"|format(income.comparison_with_last_month.difference) }} compared to last month.</p>
+                {% elif income.comparison_with_last_month.trend == 'down' %}
+                    <p class="text-red">Income is DOWN by Rs {{ "%.2f"|format(income.comparison_with_last_month.difference) }} compared to last month.</p>
+                {% else %}
+                    <p>Income is the same as last month.</p>
+                {% endif %}
+                <p>Income Stability: <strong class="text-blue">{{ income.income_stability }}</strong></p>
+            {% endif %}
+        </div>
+
+        {# SAVINGS ANALYSIS #}
+        <div class="analytics-section">
+            <h3>Savings Analysis ({{ savings.month_year }})</h3>
+            <p>Monthly Savings: <strong>Rs {{ "%.2f"|format(savings.monthly_savings) }}</strong></p>
+            {% if savings.savings_rate is defined and savings.savings_rate > 0 %}
+                <p>Savings Rate: <strong>{{ "%.2f"|format(savings.savings_rate) }}%</strong></p>
+            {% else %}
+                <p class="text-yellow">Savings Rate: N/A (No income recorded for the month)</p>
+            {% endif %}
+
+            <h4>Savings Trend (Last 3 Months):</h4>
+            <ul>
+                {% for trend in savings.savings_trend_last_3_months %}
+                    <li>{{ trend.month_year }}: Rs {{ "%.2f"|format(trend.savings_amount) }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        {# FINANCIAL HEALTH SCORE #}
+        <div class="analytics-section">
+            <h3>Financial Health Score ({{ health_score.month_year }})</h3>
+            <p>Overall Financial Health Score: <span class="score-display">{{ health_score.total_score }}/100</span></p>
+            <p>Interpretation: <strong>{{ health_score.interpretation }}</strong></p>
+
+            <h4>Score Breakdown:</h4>
+            <div class="score-breakdown">
+                <p>Savings Rate: {{ health_score.score_breakdown['Savings Rate'].score }}/30 ({{ "%.2f"|format(health_score.score_breakdown['Savings Rate'].percentage) }}%)</p>
+                <p>Budget Adherence: {{ health_score.score_breakdown['Budget Adherence'].score }}/25 
+                    {% if health_score.score_breakdown['Budget Adherence'].over_budget_categories %}
+                        (Over budget in: {{ health_score.score_breakdown['Budget Adherence'].over_budget_categories | join(', ') }})
+                    {% endif %}
+                </p>
+                <p>Income vs Expenses: {{ health_score.score_breakdown['Income vs Expenses'].score }}/25 ({{ health_score.score_breakdown['Income vs Expenses'].status }})</p>
+                <p>Debt Management: {{ health_score.score_breakdown['Debt Management'].score }}/20 ({{ health_score.score_breakdown['Debt Management'].status }})</p>
+            </div>
+
+            {% if health_score.recommendations %}
+                <h4>Recommendations to Improve:</h4>
+                <ul class="recommendations-list">
+                    {% for rec in health_score.recommendations %}
+                        <li>{{ rec }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-green">No specific recommendations at this time. Keep monitoring your finances!</p>
+            {% endif %}
+        </div>
+
+        {# COMPREHENSIVE REPORT #}
+        <div class="analytics-section">
+            <h3>Comprehensive Financial Report ({{ report.month_year }})</h3>
+            <h4>Month Overview:</h4>
+            <p>Report Period: {{ report.month_year }}</p>
+
+            <h4>Income Summary:</h4>
+            <p>Total Income: <strong>Rs {{ "%.2f"|format(report.income_summary.total_income) }}</strong></p>
+            <ul>
+                {% for source, amount in report.income_summary.income_by_source.items() %}
+                    <li>{{ source }}: Rs {{ "%.2f"|format(amount) }}</li>
+                {% endfor %}
+            </ul>
+
+            <h4>Expense Summary:</h4>
+            <p>Total Expenses: <strong>Rs {{ "%.2f"|format(report.expense_summary.total_expenses) }}</strong></p>
+            <ul>
+                {% for category, amount in report.expense_summary.spending_by_category.items() %}
+                    <li>{{ category }}: Rs {{ "%.2f"|format(amount) }}</li>
+                {% endfor %}
+            </ul>
+
+            <h4>Budget Performance:</h4>
+            {% if report.budget_performance.budgets_set %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Budget</th>
+                            <th>Spent</th>
+                            <th>Remaining</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for budget in report.budget_performance.data %}
+                            <tr>
+                                <td>{{ budget.category }}</td>
+                                <td>Rs {{ "%.2f"|format(budget.budget_amount) }}</td>
+                                <td>Rs {{ "%.2f"|format(budget.spent) }}</td>
+                                <td class="{% if budget.remaining >= 0 %}text-green{% else %}text-red{% endif %}">Rs {{ "%.2f"|format(budget.remaining) }}</td>
+                                <td class="{% if budget.status == 'OK' %}text-green{% else %}text-red{% endif %}">{{ budget.status }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No budgets set for the current month.</p>
+            {% endif %}
+
+            <h4>Savings Achieved:</h4>
+            <p>Monthly Savings: <strong>Rs {{ "%.2f"|format(report.savings_achieved.monthly_savings) }}</strong></p>
+            <p>Savings Rate: <strong>{{ "%.2f"|format(report.savings_achieved.savings_rate) }}%</strong></p>
+
+            <h4>Top Transactions (Highest 3):</h4>
+            <ul>
+                {% for t in report.top_transactions %}
+                    <li>{{ t.date }} | {{ t.type }} | {{ t.category }} | {{ t.description }} | <span class="{% if t.type == 'Expense' %}text-red{% else %}text-green{% endif %}">Rs {{ "%.2f"|format(t.amount) }}</span></li>
+                {% else %}
+                    <li>No transactions recorded this month.</li>
+                {% endfor %}
+            </ul>
+
+            <h4>Trends:</h4>
+            <p>Income Trend: <span class="text-blue">{{ report.trends.income_trend }}</span></p>
+            <p>Expense Trend: <span class="text-blue">{{ report.trends.expense_trend }}</span></p>
+
+            <h4>Next Month Projections:</h4>
+            <p>{{ report.next_month_projections }}</p>
+        </div>
+
+    </div>
+
+    <script>
+        function applyAnalyticsFilter() {
+            const month = document.getElementById('month-select').value;
+            const year = document.getElementById('year-select').value;
+            window.location.href = `{{ url_for('view_analytics') }}?month=${month}&year=${year}`;
+        }
+    </script>
+</body>
+</html>
